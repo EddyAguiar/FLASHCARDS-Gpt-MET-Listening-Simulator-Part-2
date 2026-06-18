@@ -1,0 +1,493 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>MET Listening Simulator</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Segoe UI',sans-serif;
+}
+
+body{
+background:#f4f7fb;
+padding:15px;
+color:#333;
+}
+
+.container{
+max-width:900px;
+margin:auto;
+}
+
+header{
+background:linear-gradient(135deg,#1f4e79,#2b6cb0);
+color:white;
+padding:20px;
+border-radius:15px;
+text-align:center;
+margin-bottom:20px;
+box-shadow:0 5px 15px rgba(0,0,0,.15);
+}
+
+h1{
+font-size:1.8rem;
+}
+
+.subtitle{
+margin-top:8px;
+font-size:.95rem;
+opacity:.9;
+}
+
+.progress-container{
+background:#ddd;
+height:15px;
+border-radius:30px;
+overflow:hidden;
+margin-bottom:20px;
+}
+
+.progress-bar{
+height:100%;
+width:0%;
+background:linear-gradient(90deg,#00c853,#64dd17);
+transition:.4s;
+}
+
+.score{
+text-align:center;
+font-size:1.2rem;
+font-weight:bold;
+margin-bottom:15px;
+}
+
+.card{
+background:white;
+border-radius:15px;
+margin-bottom:15px;
+overflow:hidden;
+box-shadow:0 3px 12px rgba(0,0,0,.08);
+}
+
+.card-header{
+padding:15px;
+cursor:pointer;
+background:#2b6cb0;
+color:white;
+font-weight:bold;
+}
+
+.card-content{
+display:none;
+padding:20px;
+}
+
+.audio-btn{
+background:#00c853;
+border:none;
+color:white;
+padding:12px 18px;
+border-radius:10px;
+cursor:pointer;
+font-size:1rem;
+margin-bottom:15px;
+}
+
+.audio-btn:hover{
+background:#00a844;
+}
+
+.question{
+font-weight:bold;
+margin-bottom:15px;
+}
+
+.option{
+display:block;
+width:100%;
+padding:12px;
+margin:8px 0;
+border:none;
+border-radius:10px;
+background:#eef3ff;
+cursor:pointer;
+text-align:left;
+transition:.3s;
+}
+
+.option:hover{
+background:#dbe7ff;
+}
+
+.correct{
+background:#b9f6ca !important;
+}
+
+.wrong{
+background:#ffcdd2 !important;
+}
+
+.explanation{
+margin-top:15px;
+padding:15px;
+border-left:5px solid #2b6cb0;
+background:#f5f8ff;
+display:none;
+}
+
+.final-result{
+display:none;
+background:white;
+padding:25px;
+border-radius:15px;
+text-align:center;
+box-shadow:0 5px 15px rgba(0,0,0,.15);
+}
+
+.level{
+font-size:1.8rem;
+font-weight:bold;
+color:#1f4e79;
+margin:10px 0;
+}
+
+.stats{
+margin-top:15px;
+font-size:1.1rem;
+}
+
+footer{
+margin-top:25px;
+text-align:center;
+font-size:.9rem;
+color:#666;
+}
+
+@media(max-width:768px){
+
+h1{
+font-size:1.4rem;
+}
+
+.option{
+font-size:.95rem;
+}
+
+}
+
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<header>
+<h1>🎧 MET Listening Simulator</h1>
+<div class="subtitle">
+Michigan English Test Practice
+</div>
+</header>
+
+<div class="score">
+Score: <span id="score">0</span>/5
+</div>
+
+<div class="progress-container">
+<div class="progress-bar" id="progressBar"></div>
+</div>
+
+<div id="quiz"></div>
+
+<div class="final-result" id="result">
+
+<h2>🏆 Final Evaluation</h2>
+
+<div class="level" id="level"></div>
+
+<div class="stats" id="stats"></div>
+
+</div>
+
+<footer>
+MET Listening Interactive Practice Simulator
+</footer>
+
+</div>
+
+<script>
+
+const questions = [
+
+{
+audio:
+"Man: Did you finish the report? Woman: Not yet. I will send it this afternoon.",
+question:
+"What will the woman do?",
+options:[
+"Finish tomorrow",
+"Send the report this afternoon",
+"Ask for help",
+"Start the report"
+],
+correct:1,
+explanation:
+"The woman says she will send it this afternoon."
+},
+
+{
+audio:
+"Teacher: The test has been moved from Friday to Monday.",
+question:
+"When is the test now?",
+options:[
+"Friday",
+"Saturday",
+"Sunday",
+"Monday"
+],
+correct:3,
+explanation:
+"The teacher clearly says Monday."
+},
+
+{
+audio:
+"Customer: How much is this jacket? Clerk: It was eighty dollars but today it is fifty.",
+question:
+"How much does the jacket cost today?",
+options:[
+"80 dollars",
+"60 dollars",
+"50 dollars",
+"30 dollars"
+],
+correct:2,
+explanation:
+"Today's discounted price is fifty dollars."
+},
+
+{
+audio:
+"Speaker: Due to heavy rain, the soccer match has been canceled.",
+question:
+"Why was the match canceled?",
+options:[
+"Strong wind",
+"Heavy rain",
+"Snow",
+"No players"
+],
+correct:1,
+explanation:
+"The announcement says heavy rain caused cancellation."
+},
+
+{
+audio:
+"Student: I need help with my homework. Friend: Let's meet in the library after class.",
+question:
+"Where will they meet?",
+options:[
+"School cafeteria",
+"Gym",
+"Library",
+"Park"
+],
+correct:2,
+explanation:
+"They agreed to meet in the library."
+}
+
+];
+
+const quiz=document.getElementById("quiz");
+
+let score=0;
+let answered=0;
+
+questions.forEach((q,index)=>{
+
+let card=document.createElement("div");
+card.className="card";
+
+card.innerHTML=`
+
+<div class="card-header">
+🎧 Listening Question ${index+1}
+</div>
+
+<div class="card-content">
+
+<button class="audio-btn"
+onclick="speak('${q.audio}')">
+
+▶ Play Audio
+
+</button>
+
+<div class="question">
+${q.question}
+</div>
+
+${q.options.map((option,i)=>
+`<button class="option"
+onclick="checkAnswer(this,${i},
+${q.correct},
+${index})">
+${option}
+</button>`
+).join("")}
+
+<div class="explanation"
+id="exp${index}">
+${q.explanation}
+</div>
+
+</div>
+
+`;
+
+quiz.appendChild(card);
+
+});
+
+document.querySelectorAll(".card-header")
+.forEach(header=>{
+
+header.addEventListener("click",()=>{
+
+let content=
+header.nextElementSibling;
+
+content.style.display=
+content.style.display==="block"
+? "none":"block";
+
+});
+
+});
+
+function speak(text){
+
+let speech=
+new SpeechSynthesisUtterance(text);
+
+speech.lang='en-US';
+speech.rate=0.9;
+
+speechSynthesis.speak(speech);
+
+}
+
+function checkAnswer(btn,selected,correct,index){
+
+const parent=
+btn.parentElement;
+
+const options=
+parent.querySelectorAll(".option");
+
+options.forEach(b=>b.disabled=true);
+
+if(selected===correct){
+
+btn.classList.add("correct");
+score++;
+
+document.getElementById("score")
+.innerText=score;
+
+}else{
+
+btn.classList.add("wrong");
+
+options[correct]
+.classList.add("correct");
+
+}
+
+document.getElementById(
+"exp"+index
+).style.display="block";
+
+answered++;
+
+updateProgress();
+
+if(answered===questions.length){
+
+showResult();
+
+}
+
+}
+
+function updateProgress(){
+
+let percent=
+(answered/questions.length)*100;
+
+document.getElementById(
+"progressBar"
+).style.width=
+percent+"%";
+
+}
+
+function showResult(){
+
+let result=
+document.getElementById("result");
+
+result.style.display="block";
+
+let level="A2";
+let feedback="";
+
+if(score===5){
+level="C1";
+feedback="Excellent Listening!";
+}
+else if(score===4){
+level="B2";
+feedback="Very Good Listening Skills!";
+}
+else if(score===3){
+level="B1";
+feedback="Intermediate Level.";
+}
+else{
+level="A2";
+feedback="Keep Practicing!";
+}
+
+document.getElementById("level")
+.innerHTML=`${level}`;
+
+document.getElementById("stats")
+.innerHTML=`
+Correct Answers: ${score}<br>
+Incorrect Answers: ${questions.length-score}<br><br>
+${feedback}
+`;
+
+window.scrollTo({
+top:document.body.scrollHeight,
+behavior:'smooth'
+});
+
+}
+
+</script>
+
+</body>
+</html>
+```
